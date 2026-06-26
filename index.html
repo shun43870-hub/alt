@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>画像検索ツール</title>
+    <style>
+        /* 見た目を整えるシンプルなCSS */
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            background-color: #f9f9f9;
+            padding: 20px;
+        }
+        #search-container {
+            margin-bottom: 30px;
+        }
+        input[type="text"] {
+            padding: 10px;
+            width: 300px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #3367d6;
+        }
+        /* 画像を並べるためのレイアウト */
+        #results {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+        .image-card {
+            width: 250px;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .image-card img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+        #loading {
+            color: #666;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>画像検索ツール 🔍</h1>
+    
+    <div id="search-container">
+        <input type="text" id="searchInput" placeholder="検索ワードを入力 (例: 猫)">
+        <button onclick="searchImages()">検索</button>
+    </div>
+
+    <div id="loading" style="display: none;">画像を検索中...</div>
+    <div id="results"></div>
+
+    <script>
+        // ★ここにGoogle Cloud Consoleで取得したAPIキーと検索エンジンIDを設定します
+        const API_KEY = 'YOUR_API_KEY';
+        const SEARCH_ENGINE_ID = 'YOUR_SEARCH_ENGINE_ID';
+
+        async function searchImages() {
+            const query = document.getElementById('searchInput').value;
+            if (!query) {
+                alert('検索ワードを入力してください。');
+                return;
+            }
+
+            // 表示の初期化
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.getElementById('loading');
+            resultsDiv.innerHTML = ''; 
+            loadingDiv.style.display = 'block';
+
+            // Google Custom Search APIのURL組み立て (num=5で5件取得設定)
+            const url = `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(query)}&key=${API_KEY}&cx=${SEARCH_ENGINE_ID}&searchType=image&num=5`;
+
+            try {
+                // APIにリクエストを送信
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                loadingDiv.style.display = 'none';
+
+                if (data.items && data.items.length > 0) {
+                    // 取得した画像をループで画面に追加
+                    data.items.forEach(item => {
+                        const imgContainer = document.createElement('div');
+                        imgContainer.className = 'image-card';
+                        
+                        const img = document.createElement('img');
+                        img.src = item.link;
+                        img.alt = item.title;
+                        
+                        imgContainer.appendChild(img);
+                        resultsDiv.appendChild(imgContainer);
+                    });
+                } else {
+                    resultsDiv.innerHTML = '<p>画像が見つかりませんでした。</p>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                loadingDiv.style.display = 'none';
+                resultsDiv.innerHTML = '<p>通信エラーが発生しました。</p>';
+            }
+        }
+    </script>
+</body>
+</html>
